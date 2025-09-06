@@ -1,0 +1,68 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+
+-- Создаем RemoteEvent для репликации изменений
+local remoteEvent = ReplicatedStorage:FindFirstChild("MeshReplacerEvent") or Instance.new("RemoteEvent")
+remoteEvent.Name = "MeshReplacerEvent"
+remoteEvent.Parent = ReplicatedStorage
+
+-- Функция для замены предмета на квадрат
+local function replaceTool(tool)
+    local newPart = Instance.new("Part")
+    newPart.Name = "SquareItem"
+    newPart.Size = Vector3.new(1, 1, 1) -- Размер квадрата
+    newPart.BrickColor = BrickColor.new("White")
+    newPart.Material = Enum.Material.Plastic
+    newPart.Reflectance = 0
+    newPart.Transparency = 0
+    newPart.CanCollide = false
+    newPart.Anchored = false
+    newPart.Parent = workspace
+
+    -- Создаем текстуру для части
+    local texture = Instance.new("Texture")
+    texture.Texture = "rbxassetid://109251560"
+    texture.Face = Enum.NormalId.Top -- Наносим текстуру на верхнюю грань
+    texture.Parent = newPart
+
+    -- Копируем положение и поворот инструмента
+    newPart.CFrame = tool.Handle.CFrame
+
+    -- Перемещаем на голову игрока
+    local head = character:FindFirstChild("Head")
+    if head then
+        newPart.CFrame = head.CFrame + Vector3.new(0, 1, 0) -- Над головой
+    end
+
+    -- Уничтожаем оригинальный инструмент
+    tool:Destroy()
+end
+
+-- Поиск инструмента в руках и инвентаре
+local function findAndReplaceTools()
+    local backpack = player:FindFirstChild("Backpack")
+    local characterTools = character:GetChildren()
+
+    -- Проверяем инструменты в инвентаре
+    if backpack then
+        for _, tool in ipairs(backpack:GetChildren()) do
+            if tool:IsA("Tool") then
+                replaceTool(tool)
+                remoteEvent:FireServer(tool, character) -- Отправляем на сервер для репликации
+            end
+        end
+    end
+
+    -- Проверяем инструменты в руках
+    for _, tool in ipairs(characterTools) do
+        if tool:IsA("Tool") then
+            replaceTool(tool)
+            remoteEvent:FireServer(tool, character)
+        end
+    end
+end
+
+-- Запуск скрипта
+findAndReplaceTools()
